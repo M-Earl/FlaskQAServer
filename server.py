@@ -1,5 +1,5 @@
 from flask import Flask, jsonify, request
-from sqlalchemy import String, select
+from sqlalchemy import String, select, func
 from sqlalchemy.orm import (DeclarativeBase, Mapped, mapped_column,
     relationship, Session)
 import logging
@@ -76,6 +76,7 @@ def show_qa_pairs(qa_pair_id):
         result = session.execute(stmt).scalar_one_or_none()
     if result is None:
         return jsonify({"error": "Not found"}), 404
+
     return jsonify({"id": result.id, "question": result.question, "answer": result.answer})
 
 '''
@@ -85,4 +86,15 @@ Invoke-WebRequest -Uri http://127.0.0.1:5000/qa_pair/show
 def show_all_qa_pairs():
     with Session(engine) as session:
         pairs = session.execute(select(QuestionAnswerPair)).scalars().all()
-        return jsonify([{"id": p.id, "question": p.question, "answer": p.answer} for p in pairs])
+        
+    return jsonify([{"id": p.id, "question": p.question, "answer": p.answer} for p in pairs])
+
+'''
+Invoke-WebRequest -Uri http://127.0.0.1:5000/qa_pair/num_stored
+'''
+@app.route("/qa_pair/num_stored")
+def return_number_of_qa_pairs():
+    with Session(engine) as session:
+        num_qa_pairs = session.scalar(select(func.count()).select_from(QuestionAnswerPair))
+    
+    return jsonify({"num_qa_pairs": num_qa_pairs})
